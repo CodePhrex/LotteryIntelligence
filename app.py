@@ -1,6 +1,7 @@
 import streamlit as st
 import pandas as pd
 import csv, io
+from coverage_report import report
 from draw_analytics import frequencies
 from dashboard_backup import create_backup
 from lottery import DATA,GAMES,FIELDS,SOURCES,save,sync
@@ -45,4 +46,18 @@ if p.exists():
     st.download_button('Export game CSV',p.read_bytes(),p.name,'text/csv')
 else: st.info('No local archive yet.')
 if (DATA/'master.csv').exists(): st.download_button('Export master CSV',(DATA/'master.csv').read_bytes(),'master.csv','text/csv')
+with st.expander('Historical coverage audit'):
+    st.caption('Supply a verified schedule for this date window; split windows when rules change.')
+    start = st.date_input('Audit start')
+    end = st.date_input('Audit end')
+    days = st.multiselect('Verified drawing weekdays', list(range(7)), format_func=lambda d: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][d])
+    sessions = st.multiselect('Verified sessions', ['midday','evening'])
+    if days and sessions:
+        try:
+            result, csv_text = report(df.to_dict('records') if p.exists() else [], game, start.isoformat(), end.isoformat(), days, sessions)
+            st.metric('Expected drawings observed', f"{result['observed']} / {result['expected']}")
+            st.write({k: len(result[k]) for k in ('missing','unexpected','duplicates')})
+            st.download_button('Export coverage issues', csv_text, 'coverage-issues.csv', 'text/csv')
+        except ValueError as e:
+            st.error(str(e))
 st.caption('Michigan automatic retrieval and full historical coverage are pending.')
