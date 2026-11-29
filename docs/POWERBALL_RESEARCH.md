@@ -1,7 +1,7 @@
 # Powerball Research Laboratory
 
 Run `streamlit run app.py` and select **Powerball Research** in the sidebar.
-Import the historical CSV with columns `draw_date,n1,n2,n3,n4,n5,n6,multiplier`. The multiplier is optional for this research page; the file is not persisted or committed. The original archive remains unchanged.
+Choose **Local SQLite archive** to read the existing database directly (2010 onward), or **Upload historical CSV**. Missing or invalid archives are reported without modifying them. Import the historical CSV with columns `draw_date,n1,n2,n3,n4,n5,n6,multiplier`. The multiplier is optional for this research page; the file is not persisted or committed. The original archive remains unchanged.
 
 ## Statistical scope
 - Three drawing eras: 59/39 before 2012-01-18, 59/35 through 2015-10-06, 69/26 from 2015-10-07.
@@ -12,7 +12,7 @@ Import the historical CSV with columns `draw_date,n1,n2,n3,n4,n5,n6,multiplier`.
 - Historical combination audit with expected counts.
 
 ## Development backlog
-1. Connect to normalized SQLite archive; preserve CSV import.
+1. SQLite archive adapter and CSV source selector implemented; verify in CI and browser.
 2. Add gaps, overlap, correlations and temporal tests with multiplicity corrections.
 3. Add held-out and walk-forward model evaluation against uniform random baselines, without claims of predictive advantage.
 4. Add exportable research reports and natural-language statistical queries.
