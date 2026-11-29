@@ -1,5 +1,6 @@
 """Read-only adapter for the existing Lottery Intelligence SQLite archive."""
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from powerball_research import parse_rows
 
@@ -14,7 +15,7 @@ def load_powerball_archive(path):
     path = Path(path)
     if not path.is_file():
         return []
-    with sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=10) as db:
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=10)) as db:
         records = db.execute(
             "SELECT draw_date, session, numbers, bonus FROM draws "
             "WHERE game=? AND draw_date>=? ORDER BY draw_date, session",
