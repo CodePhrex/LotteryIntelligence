@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,7 +13,7 @@ class ArchiveTests(unittest.TestCase):
         self.path=Path(self.tmp.name)/"draws.sqlite"
 
     def seed(self, rows):
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("CREATE TABLE draws(game TEXT, draw_date TEXT, session TEXT, numbers TEXT, bonus TEXT)")
             db.executemany("INSERT INTO draws VALUES(?,?,?,?,?)",rows)
 
