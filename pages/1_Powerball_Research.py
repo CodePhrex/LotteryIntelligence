@@ -5,6 +5,8 @@ import sqlite3
 from lottery import DATA
 from powerball_archive import load_powerball_archive
 import pandas as pd
+import altair as alt
+from powerball_associations import associations
 import streamlit as st
 from powerball_research import (ERAS, era, parse_rows, frequencies, patterns,
     match_probability, repeated_probability, goodness_of_fit, audit_ticket)
@@ -40,8 +42,8 @@ try:
 except (ValueError,UnicodeError,sqlite3.Error,OSError) as exc:
     st.error(f"Cannot load research data: {exc}")
 
-overview, numbers, pattern, probability, hypothesis, historical = st.tabs(
-    ["Overview","Number Intelligence","Pattern Lab","Probability Lab","Hypothesis Lab","Historical Audit"])
+overview, numbers, pattern, probability, hypothesis, historical, association = st.tabs(
+    ["Overview","Number Intelligence","Pattern Lab","Probability Lab","Hypothesis Lab","Historical Audit","Association Lab"])
 with overview:
     st.metric("Selected drawings",len(rows))
     st.write(f"Rules: 5 of {n} white balls + 1 of {m} Powerballs")
@@ -102,3 +104,29 @@ with historical:
             "Observed":counts[k,r],"Expected":len(rows)*match_probability(k,"yes" if r else "no",rules)}
             for k in range(6) for r in (False,True)]))
         st.caption("Retrospective comparison only; selection after viewing data can bias results.")
+
+with association:
+    st.subheader("Pair association intelligence")
+    st.caption("White-ball pairs have a built-in negative dependence because five balls are selected without replacement. Expected counts account for this.")
+    kind=st.radio("Pair family",["white-white","white-red"],horizontal=True)
+    metric=st.selectbox("Heatmap metric",["z","observed","phi"],format_func=lambda v: {"z":"Standardized deviation","observed":"Observed count","phi":"Binary Pearson correlation"}[v])
+    alpha=st.select_slider("Family-wise significance threshold",options=[.01,.05,.10],value=.05)
+    if rows:
+        table=pd.DataFrame(associations(rows,rules,kind))
+        plot=table
+        if kind=="white-white":
+            plot=pd.concat([table,table.rename(columns={"first":"second","second":"first"})],ignore_index=True)
+        scale=alt.Scale(scheme="redblue",domainMid=0) if metric!="observed" else alt.Scale(scheme="blues")
+        chart=alt.Chart(plot).mark_rect().encode(
+            x=alt.X("first:O",title="White ball",sort="ascending"),
+            y=alt.Y("second:O",title="White ball" if kind=="white-white" else "Powerball",sort="ascending"),
+            color=alt.Color(f"{metric}:Q",scale=scale),
+            tooltip=["first:O","second:O","observed:Q","expected:Q","z:Q","phi:Q","holm_p:Q"]
+        ).properties(height=550)
+        st.altair_chart(chart,use_container_width=True)
+        st.metric("Pairs below corrected threshold",int((table.holm_p<alpha).sum()))
+        st.dataframe(table.sort_values(["holm_p","p"]),use_container_width=True)
+        st.download_button("Export pair analysis",table.to_csv(index=False),"powerball-pairs.csv","text/csv")
+        st.caption("Exact two-sided binomial tests, Holm correction within the selected pair family. Repeated selection of date windows or families requires further correction. Correlation is descriptive, not predictive.")
+    else:
+        st.info("Load a nonempty drawing window to explore associations.")
