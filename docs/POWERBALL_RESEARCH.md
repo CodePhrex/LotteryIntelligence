@@ -22,3 +22,6 @@ Run core tests with `python -m unittest test_powerball_research`. Historical fin
 
 ## Association Lab (PB-03)
 White-white and white-red heatmaps show observed counts, standardized deviations from the era-specific null and descriptive binary Pearson coefficients. Pair occurrence probabilities are 20/[N(N-1)] and 5/(NM), respectively. Exact probability-ordered binomial tests and Holm-adjusted p-values control family-wise error within a selected family and fixed window. Repeated exploration requires additional correction. Undefined correlations are blank. Extreme p-values can underflow floating-point precision. Export the pair table as CSV.
+
+## Temporal Lab (PB-04)
+Uses the regular drawing schedule (Wednesday/Saturday; Monday added August 23, 2021) to break sequences at missing or off-schedule records. White-ball overlap expectations use the hypergeometric distribution. Seeded Monte Carlo tests simulate full consecutive segments, while repeated red balls use a two-sided exact binomial test. Completed recurrence intervals exclude segment boundaries and are compared descriptively with the uncensored geometric mean; finite-window selection biases completed intervals. No predictive claims or automatic wagering. Tests across repeated windows and ball choices require additional multiplicity correction.
