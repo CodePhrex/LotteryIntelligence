@@ -19,3 +19,6 @@ Choose **Local SQLite archive** to read the existing database directly (2010 onw
 5. Exercise browser UI, test empty datasets, large imports and date filters.
 
 Run core tests with `python -m unittest test_powerball_research`. Historical findings do not alter fair independent draw probabilities. No wagering recommendations or automated betting.
+
+## Association Lab (PB-03)
+White-white and white-red heatmaps show observed counts, standardized deviations from the era-specific null and descriptive binary Pearson coefficients. Pair occurrence probabilities are 20/[N(N-1)] and 5/(NM), respectively. Exact probability-ordered binomial tests and Holm-adjusted p-values control family-wise error within a selected family and fixed window. Repeated exploration requires additional correction. Undefined correlations are blank. Extreme p-values can underflow floating-point precision. Export the pair table as CSV.
