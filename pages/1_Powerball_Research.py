@@ -1,6 +1,9 @@
 """Streamlit multipage research laboratory; imports remain session-local."""
 import csv
 import io
+import sqlite3
+from lottery import DATA
+from powerball_archive import load_powerball_archive
 import pandas as pd
 import streamlit as st
 from powerball_research import (ERAS, era, parse_rows, frequencies, patterns,
@@ -12,22 +15,30 @@ st.caption("Historical evidence • exact probability • reproducible hypothesi
 st.info("Historical patterns do not change the odds of independent fair drawings.")
 rules=st.selectbox("Drawing era", list(reversed(ERAS)))
 n,m=ERAS[rules]
-upload=st.file_uploader("Import Powerball CSV (draw_date, n1–n6, multiplier)",type="csv")
+source=st.radio("Research data source",["Local SQLite archive","Upload historical CSV"],horizontal=True)
 rows=[]
-if upload:
-    try:
-        all_rows=parse_rows(csv.DictReader(io.StringIO(upload.getvalue().decode("utf-8-sig"))))
+try:
+    if source=="Local SQLite archive":
+        all_rows=load_powerball_archive(DATA/"draws.sqlite")
+        if not all_rows:
+            st.info("No eligible archived Powerball drawings. Sync from the main page or upload your historical CSV.")
+    else:
+        upload=st.file_uploader("Import Powerball CSV (draw_date, n1–n6, multiplier)",type="csv")
+        all_rows=parse_rows(csv.DictReader(io.StringIO(upload.getvalue().decode("utf-8-sig")))) if upload else []
+        st.caption("Uploaded CSV remains session-local; the archive is not changed.")
+    if all_rows:
         eligible=[row for row in all_rows if era(row[0])==rules]
         st.caption(f"{len(all_rows):,} validated records across all eras; {len(eligible):,} in selected era.")
         if eligible:
             span=st.date_input("Date window",(eligible[0][0],eligible[-1][0]),
-                               min_value=eligible[0][0], max_value=eligible[-1][0])
+                               min_value=eligible[0][0], max_value=eligible[-1][0],
+                               key=f"research_window_{source}_{rules}_{eligible[0][0]}_{eligible[-1][0]}")
             if len(span)==2:
                 rows=[row for row in eligible if span[0]<=row[0]<=span[1]]
         else:
             st.warning("No records in this drawing era.")
-    except (ValueError,UnicodeError) as exc:
-        st.error(str(exc))
+except (ValueError,UnicodeError,sqlite3.Error,OSError) as exc:
+    st.error(f"Cannot load research data: {exc}")
 
 overview, numbers, pattern, probability, hypothesis, historical = st.tabs(
     ["Overview","Number Intelligence","Pattern Lab","Probability Lab","Hypothesis Lab","Historical Audit"])
