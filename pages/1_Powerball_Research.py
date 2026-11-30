@@ -7,6 +7,7 @@ from powerball_archive import load_powerball_archive
 import pandas as pd
 import altair as alt
 from powerball_associations import associations
+from powerball_temporal import temporal_summary, recurrence, overlap_test
 import streamlit as st
 from powerball_research import (ERAS, era, parse_rows, frequencies, patterns,
     match_probability, repeated_probability, goodness_of_fit, audit_ticket)
@@ -42,8 +43,8 @@ try:
 except (ValueError,UnicodeError,sqlite3.Error,OSError) as exc:
     st.error(f"Cannot load research data: {exc}")
 
-overview, numbers, pattern, probability, hypothesis, historical, association = st.tabs(
-    ["Overview","Number Intelligence","Pattern Lab","Probability Lab","Hypothesis Lab","Historical Audit","Association Lab"])
+overview, numbers, pattern, probability, hypothesis, historical, association, temporal = st.tabs(
+    ["Overview","Number Intelligence","Pattern Lab","Probability Lab","Hypothesis Lab","Historical Audit","Association Lab","Temporal Lab"])
 with overview:
     st.metric("Selected drawings",len(rows))
     st.write(f"Rules: 5 of {n} white balls + 1 of {m} Powerballs")
@@ -130,3 +131,38 @@ with association:
         st.caption("Exact two-sided binomial tests, Holm correction within the selected pair family. Repeated selection of date windows or families requires further correction. Correlation is descriptive, not predictive.")
     else:
         st.info("Load a nonempty drawing window to explore associations.")
+
+with temporal:
+    st.subheader("Temporal independence and recurrence")
+    if rows:
+        summary=temporal_summary(rows,rules)
+        a,b,c=st.columns(3)
+        a.metric("Consecutive transitions",summary["transitions"])
+        b.metric("Missing scheduled draws",summary["missing"])
+        c.metric("Off-schedule records",summary["off_schedule"])
+        st.caption("Schedule assumes Wednesday/Saturday before August 23, 2021 and Monday/Wednesday/Saturday thereafter. Missing or off-schedule records break sequences.")
+        overlap=pd.DataFrame({"Observed":summary["overlap"],"Expected":summary["expected"]}).rename_axis("Repeated white balls")
+        st.bar_chart(overlap)
+        st.dataframe(overlap)
+        st.write({"Repeated Powerballs":summary["red_repeats"],
+                  "Expected":summary["red_expected"],"Exact two-sided p-value":summary["red_p"]})
+        simulations=st.slider("Temporal simulations",100,3000,500,100)
+        seed=st.number_input("Temporal seed",value=42,step=1)
+        if st.button("Test consecutive white-ball overlap",disabled=not summary["transitions"]):
+            with st.spinner("Simulating consecutive sequences"):
+                stat,pvalue=overlap_test(rows,rules,simulations,int(seed))
+            st.write({"Statistic":stat,"Monte Carlo p-value":pvalue})
+        st.divider()
+        kind=st.radio("Recurrence ball pool",["white","red"],horizontal=True)
+        ball=st.selectbox("Recurrence ball",list(range(1,(n if kind=="white" else m)+1)),key=f"recurrence_{rules}_{kind}")
+        result=recurrence(rows,rules,kind,ball)
+        a,b=st.columns(2)
+        a.metric("Completed interval mean",f'{result["observed_mean"]:.2f}' if result["observed_mean"] is not None else "N/A")
+        b.metric("Uncensored theoretical mean",f'{result["expected_mean"]:.2f}')
+        if result["gaps"]:
+            st.bar_chart(pd.Series(result["gaps"]).value_counts().sort_index().rename("Completed intervals"))
+            st.download_button("Export completed recurrence intervals",pd.DataFrame({"draw_interval":result["gaps"]}).to_csv(index=False),"recurrence.csv","text/csv")
+        st.caption("Intervals are measured in drawings, not days. Only completed intervals within uninterrupted segments are shown; boundary censoring can bias the sample mean downward. Descriptive comparison only. Past waiting time does not change the probability of the next fair draw.")
+        st.caption("Temporal tests are exploratory and unadjusted across repeated choices; do not infer future outcomes from these results.")
+    else:
+        st.info("Load a nonempty drawing window to analyze temporal behavior.")
