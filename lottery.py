@@ -5,9 +5,14 @@ GAMES=('powerball','mega_millions','michigan_daily_3','michigan_daily_4')
 FIELDS=('game','draw_date','session','numbers','bonus','multiplier','source')
 SOURCES={'powerball':'https://www.texaslottery.com/export/sites/lottery/Games/Powerball/Winning_Numbers/powerball.csv','mega_millions':'https://www.texaslottery.com/export/sites/lottery/Games/Mega_Millions/Winning_Numbers/megamillions.csv'}
 def parse(game, raw, source):
-    for row in csv.reader(io.StringIO(raw)):
+    labels = {'powerball': 'powerball', 'mega_millions': 'megamillions'}
+    if game not in labels:
+        raise ValueError('Unsupported jackpot source game')
+    for row in csv.reader(io.StringIO(raw), strict=True):
         if not row: continue
         if len(row) not in (10,11): raise ValueError('Unexpected source format')
+        if ''.join(row[0].split()).casefold() != labels[game]:
+            raise ValueError('Source game does not match requested game')
         date=datetime.date(int(row[3]),int(row[1]),int(row[2])).isoformat()
         yield (game,date,'evening',' '.join(str(n) for n in sorted(map(int,row[4:9]))),str(int(row[9])),row[10].strip() if len(row)==11 else '',source)
 def save(rows):
