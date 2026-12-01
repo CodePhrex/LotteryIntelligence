@@ -38,12 +38,23 @@ def save(rows):
             with tmp.open('w',newline='',encoding='utf-8') as f:
                 w=csv.writer(f);w.writerow(FIELDS);w.writerows(rows)
             tmp.replace(DATA/(name+'.csv'))
+def preflight(rows):
+    """Reject conflicting source records before opening the database."""
+    seen = {}
+    for row in rows:
+        key = row[:3]
+        payload = row[3:6]
+        if key in seen and seen[key] != payload:
+            raise ValueError('Conflicting source draw: '+str(key))
+        seen[key] = payload
+
 def sync(game):
     url=SOURCES[game]
     with urllib.request.urlopen(url,timeout=60) as response:
         raw=response.read().decode('utf-8-sig')
     rows=list(parse(game,raw,url))
     if not rows: raise ValueError('Empty archive')
+    preflight(rows)
     save(rows)
     return len(rows)
 if __name__=='__main__':
