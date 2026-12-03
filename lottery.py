@@ -1,3 +1,4 @@
+from contextlib import closing
 import csv, io, sqlite3, datetime, pathlib, urllib.request
 ROOT=pathlib.Path(__file__).resolve().parent
 DATA=ROOT/'data'
@@ -17,10 +18,12 @@ def parse(game, raw, source):
         yield (game,date,'evening',' '.join(str(n) for n in sorted(map(int,row[4:9]))),str(int(row[9])),row[10].strip() if len(row)==11 else '',source)
 def save(rows):
     DATA.mkdir(exist_ok=True)
-    with sqlite3.connect(DATA/'draws.sqlite',timeout=30) as db:
+    with closing(sqlite3.connect(DATA/'draws.sqlite',timeout=30)) as db, db:
         db.execute('CREATE TABLE IF NOT EXISTS draws(game TEXT,draw_date TEXT,session TEXT,numbers TEXT,bonus TEXT,multiplier TEXT,source TEXT,PRIMARY KEY(game,draw_date,session))')
         for r in rows:
             if r[0] not in GAMES or r[2] not in ('midday','evening'): raise ValueError('Invalid game/session')
+            if r[0] in ('powerball', 'mega_millions') and r[2] != 'evening':
+                raise ValueError('Invalid jackpot session')
             datetime.date.fromisoformat(r[1])
             if r[0].startswith('michigan'):
                 if len(r[3]) != int(r[0][-1]) or not r[3].isascii() or not r[3].isdigit(): raise ValueError('Invalid digits')
