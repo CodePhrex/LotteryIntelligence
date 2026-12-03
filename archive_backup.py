@@ -1,4 +1,5 @@
 """Create a consistent, non-overwriting SQLite archive snapshot."""
+from contextlib import closing
 import argparse
 import pathlib
 import sqlite3
@@ -16,14 +17,12 @@ def backup(source, destination):
     os.close(fd)
     temporary = pathlib.Path(name)
     try:
-        with sqlite3.connect(source.as_uri() + "?mode=ro", uri=True) as src:
-            with sqlite3.connect(temporary) as dst:
+        with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as src:
+            with closing(sqlite3.connect(temporary)) as dst:
                 src.backup(dst)
                 if dst.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
                     raise ValueError("Backup integrity check failed")
                 dst.execute("SELECT game, draw_date, session, numbers, bonus, multiplier, source FROM draws LIMIT 0")
-            dst.close()
-        src.close()
         # Hard link publishes atomically without replacing an existing backup.
         os.link(temporary, destination)
         return destination
