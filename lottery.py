@@ -24,7 +24,8 @@ def save(rows):
             if r[0] not in GAMES or r[2] not in ('midday','evening'): raise ValueError('Invalid game/session')
             if r[0] in ('powerball', 'mega_millions') and r[2] != 'evening':
                 raise ValueError('Invalid jackpot session')
-            datetime.date.fromisoformat(r[1])
+            if datetime.date.fromisoformat(r[1]).isoformat() != r[1]:
+                raise ValueError('Noncanonical draw date')
             if r[0].startswith('michigan'):
                 if len(r[3]) != int(r[0][-1]) or not r[3].isascii() or not r[3].isdigit(): raise ValueError('Invalid digits')
             else:
