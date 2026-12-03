@@ -4,7 +4,7 @@ from archive_integrity import audit_daily
 class ArchiveIntegrityTests(unittest.TestCase):
     def test_preserves_zero_and_sessions(self):
         rows = [{"date":"2020-01-01","session":s,"number":"007"} for s in ("midday","evening")]
-        self.assertEqual(audit_daily(rows,3), {"issues":[],"unique_keys":2,"missing_keys":[]})
+        self.assertEqual(audit_daily(rows,3), {"issues":[],"unique_keys":2,"missing_keys":[],"unexpected_keys":[]})
     def test_conflict_duplicate_and_gap(self):
         row = {"date":"2020-01-01","session":"midday","number":"0001"}
         result = audit_daily([row,row,dict(row,number="0002"),dict(row,number=1)],4,[("2020-01-01","evening")])
