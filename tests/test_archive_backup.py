@@ -34,3 +34,14 @@ class BackupTests(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 backup(root / "missing.sqlite", root / "backup.sqlite")
             self.assertFalse((root / "backup.sqlite").exists())
+
+    def test_invalid_schema_cleanup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            source, target = root / "source.sqlite", root / "backup.sqlite"
+            db = sqlite3.connect(source)
+            db.close()
+            with self.assertRaises(sqlite3.OperationalError):
+                backup(source, target)
+            self.assertEqual(list(root.iterdir()), [source])
+            source.unlink()
