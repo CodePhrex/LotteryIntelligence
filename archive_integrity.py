@@ -2,12 +2,13 @@
 from datetime import date
 import re
 
-def audit_daily(rows, digits, expected_keys=()):
+def audit_daily(rows, digits, expected_keys=None):
     """Rows contain date (ISO), session (midday/evening), and number (text).
     Expected keys must be supplied from a verified schedule.
     """
     if digits not in (3, 4):
         raise ValueError("digits must be 3 or 4")
+    expected = None if expected_keys is None else set(expected_keys)
     seen = {}
     issues = []
     for index, row in enumerate(rows, 1):
@@ -30,4 +31,5 @@ def audit_daily(rows, digits, expected_keys=()):
         else:
             seen[key] = number
     return {"issues": issues, "unique_keys": len(seen),
-            "missing_keys": sorted(set(expected_keys) - seen.keys())}
+            "missing_keys": sorted(expected - seen.keys()) if expected is not None else [],
+            "unexpected_keys": sorted(seen.keys() - expected) if expected is not None else []}
