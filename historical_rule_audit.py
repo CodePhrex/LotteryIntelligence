@@ -25,6 +25,7 @@ def validate_jackpot(game, draw_date, numbers, bonus, windows):
     if game not in ("powerball", "mega_millions"):
         raise ValueError("Unsupported jackpot game")
     day = canonical_date(draw_date)
+    intervals = []
     matches = []
     for rule in windows:
         if rule.game != game:
@@ -32,10 +33,13 @@ def validate_jackpot(game, draw_date, numbers, bonus, windows):
         start, end = canonical_date(rule.start), canonical_date(rule.end)
         if start > end or type(rule.main_max) is not int or type(rule.bonus_max) is not int or rule.main_max < 5 or rule.bonus_max < 1 or not rule.source.strip():
             raise ValueError("Invalid rule metadata")
+        intervals.append((start, end))
         if start <= day <= end:
             matches.append(rule)
-    if len(matches) > 1:
-        raise ValueError("Overlapping rule windows")
+    intervals.sort()
+    for previous, current in zip(intervals, intervals[1:]):
+        if current[0] <= previous[1]:
+            raise ValueError("Overlapping rule windows")
     if not matches:
         return "unverified"
     rule = matches[0]
