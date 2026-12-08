@@ -10,4 +10,4 @@ jobs:
           python-version: '3.12'
       - run: python -m compileall lottery.py app.py powerball_research.py powerball_archive.py powerball_associations.py powerball_temporal.py archive_integrity.py pages
       - run: python -m unittest discover -s tests
-      - run: python -m unittest -v test_powerball_research test_powerball_archive test_powerball_associations test_powerball_temporal test_archive_integrity
+      - run: python -m unittest discover -s . -p 'test_*.py'
