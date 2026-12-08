@@ -22,3 +22,11 @@ class RuleAuditTests(unittest.TestCase):
     def test_noncanonical_date(self):
         with self.assertRaises(ValueError):
             self.check(day="20000101")
+    def test_overlap_outside_draw_date(self):
+        later = RuleWindow("powerball", "2000-12-31", "2001-12-31", 10, 3, "synthetic fixture")
+        for rules in ([later, *self.rules], [*self.rules, later]):
+            with self.assertRaises(ValueError):
+                self.check(day="1999-01-01", rules=rules)
+    def test_adjacent_nonoverlapping_windows(self):
+        later = RuleWindow("powerball", "2001-01-01", "2001-12-31", 10, 3, "synthetic fixture")
+        self.assertEqual(self.check(day="2001-01-01", rules=[later, *self.rules]), "valid")
