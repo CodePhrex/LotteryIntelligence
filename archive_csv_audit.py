@@ -8,6 +8,8 @@ def audit_csv(stream, game, expected_keys=()):
     if game not in ("michigan_daily_3", "michigan_daily_4"):
         raise ValueError("Unsupported daily game")
     reader = csv.DictReader(stream)
+    if reader.fieldnames and len(set(reader.fieldnames)) != len(reader.fieldnames):
+        raise ValueError("Duplicate archive columns")
     required = {"game", "draw_date", "session", "numbers"}
     if not required.issubset(reader.fieldnames or ()):
         raise ValueError("Missing archive columns")
