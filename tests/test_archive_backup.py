@@ -45,3 +45,24 @@ class BackupTests(unittest.TestCase):
                 backup(source, target)
             self.assertEqual(list(root.iterdir()), [source])
             source.unlink()
+
+    def test_dangling_destination_symlink_is_not_followed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            source = root / "source.sqlite"
+            target = root / "backup.sqlite"
+            missing = root / "unexpected.sqlite"
+            with sqlite3.connect(source) as db:
+                db.execute("CREATE TABLE draws(game, draw_date, session, numbers, bonus, multiplier, source)")
+            db.close()
+            try:
+                target.symlink_to(missing)
+            except (OSError, NotImplementedError) as exc:
+                self.skipTest(f"Symlink creation unavailable: {exc}")
+            original = source.read_bytes()
+            with self.assertRaises(FileExistsError):
+                backup(source, target)
+            self.assertTrue(target.is_symlink())
+            self.assertFalse(missing.exists())
+            self.assertEqual(source.read_bytes(), original)
+            self.assertEqual(set(root.iterdir()), {source, target})

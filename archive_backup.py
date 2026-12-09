@@ -9,8 +9,8 @@ import os
 
 def backup(source, destination):
     source = pathlib.Path(source).resolve(strict=True)
-    destination = pathlib.Path(destination).resolve()
-    if destination.exists():
+    destination = pathlib.Path(destination).absolute()
+    if destination.exists() or destination.is_symlink():
         raise FileExistsError(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     fd, name = tempfile.mkstemp(dir=destination.parent, suffix=".sqlite")
