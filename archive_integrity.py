@@ -8,6 +8,16 @@ def audit_daily(rows, digits, expected_keys=()):
     """
     if digits not in (3, 4):
         raise ValueError("digits must be 3 or 4")
+    validated_keys = set()
+    for key in expected_keys:
+        if not isinstance(key, (tuple, list)) or len(key) != 2:
+            raise ValueError("expected key must contain date and session")
+        day, session = key
+        if not isinstance(day, str) or date.fromisoformat(day).isoformat() != day:
+            raise ValueError("expected date must be canonical ISO")
+        if session not in ("midday", "evening"):
+            raise ValueError("invalid expected session")
+        validated_keys.add((day, session))
     seen = {}
     issues = []
     for index, row in enumerate(rows, 1):
@@ -30,4 +40,4 @@ def audit_daily(rows, digits, expected_keys=()):
         else:
             seen[key] = number
     return {"issues": issues, "unique_keys": len(seen),
-            "missing_keys": sorted(set(expected_keys) - seen.keys())}
+            "missing_keys": sorted(validated_keys - seen.keys())}
