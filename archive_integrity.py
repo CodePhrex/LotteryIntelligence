@@ -1,4 +1,5 @@
 """Read-only archive integrity checks; no inferred historical draws."""
+from collections.abc import Mapping
 from datetime import date
 import re
 
@@ -11,6 +12,9 @@ def audit_daily(rows, digits, expected_keys=()):
     seen = {}
     issues = []
     for index, row in enumerate(rows, 1):
+        if not isinstance(row, Mapping):
+            issues.append((index, "invalid_row"))
+            continue
         day, session, number = (row.get(k) for k in ("date", "session", "number"))
         try:
             if not isinstance(day, str) or date.fromisoformat(day).isoformat() != day:
