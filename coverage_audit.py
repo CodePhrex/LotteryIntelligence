@@ -8,6 +8,9 @@ def audit(rows, game, start, end, weekdays, sessions):
     Dates are inclusive. No historical schedule or archive completeness is assumed.
     """
     start, end = dt.date.fromisoformat(start), dt.date.fromisoformat(end)
+    weekdays = tuple(weekdays)
+    if any(type(day) is not int for day in weekdays):
+        raise ValueError("Weekdays must be integers")
     weekdays, sessions = set(weekdays), set(sessions)
     if start > end or not weekdays or not weekdays <= set(range(7)):
         raise ValueError("Invalid date window or weekdays")
